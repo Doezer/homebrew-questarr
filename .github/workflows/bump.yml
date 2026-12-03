@@ -1,0 +1,40 @@
+name: Bump Questarr formula
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Questarr version without the leading v (e.g. 1.7.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update version and checksums
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          base="https://github.com/Doezer/Questarr/releases/download/v${VERSION}"
+          arm=$(curl -fsSL "${base}/questarr-${VERSION}-macos-arm64.tar.gz.sha256" | awk '{print $1}')
+          x64=$(curl -fsSL "${base}/questarr-${VERSION}-macos-x64.tar.gz.sha256" | awk '{print $1}')
+          [[ "$arm" =~ ^[0-9a-f]{64}$ && "$x64" =~ ^[0-9a-f]{64}$ ]]
+          sed -i -E "s/^  version \".*\"/  version \"${VERSION}\"/" Formula/questarr.rb
+          awk -v a="$arm" -v x="$x64" '
+            /on_arm do/ {m="a"} /on_intel do/ {m="x"}
+            /sha256 "/ { sub(/"[0-9a-f]+"/, "\"" (m=="a"?a:x) "\"") }
+            {print}' Formula/questarr.rb > f.tmp && mv f.tmp Formula/questarr.rb
+      - name: Commit
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/questarr.rb
+          git commit -m "Bump questarr to ${VERSION}"
+          git push
