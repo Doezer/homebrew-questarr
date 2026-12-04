@@ -1,0 +1,47 @@
+name: Smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Formula/**
+      - .github/workflows/smoke-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install from the local tap
+        run: |
+          brew tap-new --no-git local/questarr
+          cp Formula/questarr.rb "$(brew --repository local/questarr)/Formula/questarr.rb"
+          brew install local/questarr/questarr
+
+      - name: Run the formula test
+        run: brew test local/questarr/questarr
+
+      - name: Start Questarr and wait for the web interface
+        run: |
+          questarr > "${RUNNER_TEMP}/questarr.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5000/; then
+              echo "Questarr answered after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "${RUNNER_TEMP}/questarr.log"
+          exit 1
