@@ -1,17 +1,17 @@
 class Questarr < Formula
   desc "Video game management app inspired by Sonarr and Radarr"
   homepage "https://github.com/Doezer/Questarr"
-  version "0.0.0"
+  version "1.6.1-dev.20261130"
   license "GPL-3.0-only"
 
   on_macos do
     on_arm do
       url "https://github.com/Doezer/Questarr/releases/download/v#{version}/questarr-#{version}-macos-arm64.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "e0676d6614ddf7c57f1adf7f8272736cd81c4d38fa7d633942d55aee1f38985e"
     end
     on_intel do
       url "https://github.com/Doezer/Questarr/releases/download/v#{version}/questarr-#{version}-macos-x64.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "08b985b0337cc031beda1b7b87413fd96ec67a4f1c3ec1510f41e53f30efa0a4"
     end
   end
 
