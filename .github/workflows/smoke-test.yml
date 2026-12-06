@@ -45,3 +45,22 @@ jobs:
           done
           cat "${RUNNER_TEMP}/questarr.log"
           exit 1
+
+      - name: Stop the foreground instance
+        run: pkill -f "dist/server/index.js" || true
+
+      - name: Start Questarr with brew services
+        run: |
+          brew services start local/questarr/questarr
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5000/; then
+              echo "brew services: Questarr answered after ${i}s"
+              brew services list
+              brew services stop local/questarr/questarr
+              exit 0
+            fi
+            sleep 1
+          done
+          brew services list || true
+          cat "$(brew --prefix)/var/log/questarr.log" || true
+          exit 1
